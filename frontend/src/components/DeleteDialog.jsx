@@ -1,47 +1,54 @@
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, X, Trash2 } from 'lucide-react';
 
 function DeleteDialog({ keyName, onConfirm, onCancel }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0">
-              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-red-600" />
-              </div>
-            </div>
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-slate-800 mb-2">
-                确认删除
-              </h3>
-              <p className="text-slate-600">
-                您确定要删除 <span className="font-medium text-slate-800">"{keyName}"</span> 吗？
-                此操作无法撤销。
-              </p>
-            </div>
-            <button
-              onClick={onCancel}
-              className="flex-shrink-0 text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+    <div className="modal-overlay animate-fade-in">
+      <div className="card w-full max-w-md p-6 animate-scale-in">
+        {/* 警告图标 */}
+        <div className="flex justify-center mb-6">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-100 to-red-50 flex items-center justify-center border border-red-200">
+            <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
+        </div>
 
-          <div className="flex justify-end space-x-3 mt-6">
-            <button
-              onClick={onCancel}
-              className="px-4 py-2 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-            >
-              取消
-            </button>
-            <button
-              onClick={onConfirm}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors"
-            >
-              删除
-            </button>
+        {/* 标题和描述 */}
+        <div className="text-center mb-6">
+          <h2 className="text-xl font-bold text-[#1A3A2B] mb-2">
+            Delete API Key
+          </h2>
+          <p className="text-[#7A858C] text-sm">
+            Are you sure you want to delete <strong className="text-[#1A3A2B]">"{keyName}"</strong>?
+            This action cannot be undone.
+          </p>
+        </div>
+
+        {/* 提示信息 */}
+        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
+          <div className="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
           </div>
+          <p className="text-sm text-amber-700">
+            Deleting this key will permanently remove it from your database. 
+            Make sure you have backed up any important information.
+          </p>
+        </div>
+
+        {/* 按钮 */}
+        <div className="flex gap-3">
+          <button
+            onClick={onCancel}
+            className="btn btn-secondary flex-1"
+          >
+            <X className="w-4 h-4" />
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            className="btn btn-danger flex-1"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Key
+          </button>
         </div>
       </div>
     </div>

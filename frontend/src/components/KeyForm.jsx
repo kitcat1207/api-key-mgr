@@ -1,147 +1,174 @@
 import { useState, useEffect } from 'react';
-import { X, Calendar, FileText, Key, Tag } from 'lucide-react';
+import { X, Key, FileText, Calendar, AlertCircle, Check } from 'lucide-react';
 
-function KeyForm({ keyData, onSave, onCancel }) {
+function KeyForm({ keyData, onSubmit, onCancel }) {
   const [formData, setFormData] = useState({
     name: '',
     key_value: '',
     expiration_date: '',
     notes: ''
   });
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (keyData) {
       setFormData({
         name: keyData.name || '',
         key_value: keyData.key_value || '',
-        expiration_date: keyData.expiration_date 
-          ? keyData.expiration_date.split('T')[0] 
-          : '',
+        expiration_date: keyData.expiration_date ? keyData.expiration_date.split('T')[0] : '',
         notes: keyData.notes || ''
       });
     }
   }, [keyData]);
 
+  const validate = () => {
+    const newErrors = {};
+    if (!formData.name.trim()) {
+      newErrors.name = 'Name is required';
+    }
+    if (!formData.key_value.trim()) {
+      newErrors.key_value = 'API Key is required';
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    const data = {
-      ...formData,
-      expiration_date: formData.expiration_date 
-        ? new Date(formData.expiration_date).toISOString() 
-        : null
-    };
-    onSave(data);
+    if (validate()) {
+      const data = {
+        ...formData,
+        expiration_date: formData.expiration_date ? new Date(formData.expiration_date).toISOString() : null
+      };
+      onSubmit(data);
+    }
   };
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: null }));
+    }
   };
-
-  const isEditing = !!keyData;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
-        <div className="flex justify-between items-center p-6 border-b border-slate-200">
-          <h2 className="text-xl font-semibold text-slate-800">
-            {isEditing ? '编辑 API Key' : '添加 API Key'}
-          </h2>
+    <div className="modal-overlay animate-fade-in">
+      <div className="card w-full max-w-lg max-h-[90vh] overflow-y-auto animate-scale-in">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-[#E5E9E7]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2E4D3A] to-[#3D6350] flex items-center justify-center">
+              <Key className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-[#1A3A2B]">
+                {keyData ? 'Edit API Key' : 'Add New API Key'}
+              </h2>
+              <p className="text-sm text-[#7A858C]">
+                {keyData ? 'Update your API key details' : 'Create a new API key entry'}
+              </p>
+            </div>
+          </div>
           <button
             onClick={onCancel}
-            className="text-slate-400 hover:text-slate-600 transition-colors"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#7A858C] hover:text-[#1A3A2B] hover:bg-[#F5F7F6] transition-colors"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              <span className="flex items-center gap-2">
-                <Tag className="w-4 h-4" />
-                名称 *
-              </span>
+            <label className="label flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#7A858C]" />
+              Key Name
             </label>
             <input
               type="text"
-              name="name"
               value={formData.name}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              placeholder="例如：OpenAI API Key"
-              required
+              onChange={(e) => handleChange('name', e.target.value)}
+              className={`input ${errors.name ? 'border-red-400 focus:border-red-400 focus:ring-red-100' : ''}`}
+              placeholder="e.g., Production API Key"
             />
+            {errors.name && (
+              <div className="flex items-center gap-1.5 mt-2 text-sm text-red-500">
+                <AlertCircle className="w-4 h-4" />
+                {errors.name}
+              </div>
+            )}
           </div>
 
-          {!isEditing && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                <span className="flex items-center gap-2">
-                  <Key className="w-4 h-4" />
-                  API Key *
-                </span>
-              </label>
-              <input
-                type="text"
-                name="key_value"
-                value={formData.key_value}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm"
-                placeholder="sk-..."
-                required={!isEditing}
-              />
-            </div>
-          )}
-
+          {/* API Key Value */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              <span className="flex items-center gap-2">
-                <Calendar className="w-4 h-4" />
-                过期日期
-              </span>
+            <label className="label flex items-center gap-2">
+              <Key className="w-4 h-4 text-[#7A858C]" />
+              API Key Value
+            </label>
+            <input
+              type="text"
+              value={formData.key_value}
+              onChange={(e) => handleChange('key_value', e.target.value)}
+              className={`input ${errors.key_value ? 'border-red-400 focus:border-red-400 focus:ring-red-100' : ''}`}
+              placeholder="sk-xxxxxxxxxxxxxxxx"
+            />
+            {errors.key_value && (
+              <div className="flex items-center gap-1.5 mt-2 text-sm text-red-500">
+                <AlertCircle className="w-4 h-4" />
+                {errors.key_value}
+              </div>
+            )}
+          </div>
+
+          {/* Expiration Date */}
+          <div>
+            <label className="label flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#7A858C]" />
+              Expiration Date
             </label>
             <input
               type="date"
-              name="expiration_date"
               value={formData.expiration_date}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              onChange={(e) => handleChange('expiration_date', e.target.value)}
+              className="input"
             />
+            <p className="hint">Leave empty if the key never expires</p>
           </div>
 
+          {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              <span className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                备注
-              </span>
+            <label className="label flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#7A858C]" />
+              Notes
             </label>
             <textarea
-              name="notes"
               value={formData.notes}
-              onChange={handleChange}
+              onChange={(e) => handleChange('notes', e.target.value)}
+              className="textarea"
+              placeholder="Add any additional information about this API key..."
               rows={3}
-              className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
-              placeholder="添加备注信息..."
             />
           </div>
 
-          <div className="flex justify-end space-x-3 pt-4">
+          {/* Divider */}
+          <div className="divider" />
+
+          {/* Buttons */}
+          <div className="flex gap-3">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+              className="btn btn-secondary flex-1"
             >
-              取消
+              Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
+              className="btn btn-primary flex-1"
             >
-              {isEditing ? '保存' : '创建'}
+              <Check className="w-4 h-4" />
+              {keyData ? 'Update Key' : 'Create Key'}
             </button>
           </div>
         </form>

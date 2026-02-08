@@ -26,29 +26,38 @@ export const login = async (username, password) => {
 };
 
 // API Key APIs
-export const getAPIKeys = async () => {
+export const getApiKeys = async () => {
   const response = await api.get('/keys');
   return response.data;
 };
 
-export const getAPIKey = async (id) => {
+export const getApiKey = async (id) => {
   const response = await api.get(`/keys/${id}`);
   return response.data;
 };
 
-export const createAPIKey = async (keyData) => {
+export const createApiKey = async (keyData) => {
   const response = await api.post('/keys', keyData);
   return response.data;
 };
 
-export const updateAPIKey = async (id, keyData) => {
+export const updateApiKey = async (id, keyData) => {
   const response = await api.put(`/keys/${id}`, keyData);
   return response.data;
 };
 
-export const deleteAPIKey = async (id) => {
+export const deleteApiKey = async (id) => {
   const response = await api.delete(`/keys/${id}`);
   return response.data;
 };
 
+// Attach methods to api object for convenience
+api.login = login;
+api.getApiKeys = getApiKeys;
+api.getApiKey = getApiKey;
+api.createApiKey = createApiKey;
+api.updateApiKey = updateApiKey;
+api.deleteApiKey = deleteApiKey;
+
+export { api };
 export default api;

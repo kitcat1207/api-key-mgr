@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import models, schemas, database
 from typing import List
 import os
@@ -235,7 +238,7 @@ async def health_check():
 
 # Mount static files from frontend dist directory
 # 检查dist目录是否存在
-dist_path = "/project/api_key_mgr/frontend/dist"
+dist_path = "/root/project/api_key_mgr/frontend/dist"
 if os.path.exists(dist_path):
     app.mount("/assets", StaticFiles(directory=f"{dist_path}/assets"), name="assets")
     

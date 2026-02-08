@@ -1,28 +1,38 @@
 import { useState } from 'react';
 import { 
-  Eye, EyeOff, Copy, Check, Edit2, Trash2, 
-  CheckCircle2, XCircle, Calendar 
+  Edit2, 
+  Trash2, 
+  Eye, 
+  EyeOff, 
+  Copy, 
+  Check,
+  Calendar,
+  Key,
+  FileText,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Clock
 } from 'lucide-react';
 
-function KeyTable({ keys, onEdit, onDelete }) {
-  const [visibleKeys, setVisibleKeys] = useState(new Set());
+function KeyTable({ apiKeys, loading, onEdit, onDelete }) {
+  const [visibleKeys, setVisibleKeys] = useState({});
   const [copiedId, setCopiedId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   const toggleKeyVisibility = (id) => {
-    setVisibleKeys(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
+    setVisibleKeys(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
   };
 
-  const copyToClipboard = async (keyValue, id) => {
+  const copyToClipboard = async (text, id) => {
     try {
-      await navigator.clipboard.writeText(keyValue);
+      await navigator.clipboard.writeText(text);
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch (err) {
@@ -31,112 +41,195 @@ function KeyTable({ keys, onEdit, onDelete }) {
   };
 
   const maskKey = (key) => {
-    if (key.length <= 8) return '****';
-    return key.slice(0, 4) + '****' + key.slice(-4);
+    if (key.length <= 8) return '•'.repeat(key.length);
+    return key.slice(0, 4) + '•'.repeat(key.length - 8) + key.slice(-4);
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return '无过期日期';
+    if (!dateString) return 'Never';
     const date = new Date(dateString);
-    return date.toLocaleDateString('zh-CN');
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
   };
 
-  if (keys.length === 0) {
+  // 分页逻辑
+  const totalPages = Math.ceil(apiKeys.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedKeys = apiKeys.slice(startIndex, startIndex + itemsPerPage);
+
+  if (loading) {
     return (
-      <div className="text-center py-12 bg-white rounded-lg border border-slate-200">
-        <p className="text-slate-500">暂无 API Keys</p>
-        <p className="text-sm text-slate-400 mt-1">点击"添加 API Key"按钮创建</p>
+      <div className="flex flex-col items-center justify-center py-12">
+        <div className="w-8 h-8 border-2 border-[#E5E9E7] border-t-[#16A085] rounded-full animate-spin" />
+        <p className="mt-3 text-sm text-[#85929E]">Loading...</p>
+      </div>
+    );
+  }
+
+  if (apiKeys.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-[#E8F6F3] flex items-center justify-center mb-3">
+          <Key className="w-7 h-7 text-[#16A085]" />
+        </div>
+        <h3 className="text-base font-semibold text-[#1A3A2B] mb-1">No API Keys</h3>
+        <p className="text-sm text-[#85929E]">Add your first API key to get started</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-slate-50 border-b border-slate-200">
-            <tr>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">名称</th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">API Key</th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">过期日期</th>
-              <th className="px-6 py-4 text-left text-sm font-semibold text-slate-700">状态</th>
-              <th className="px-6 py-4 text-right text-sm font-semibold text-slate-700">操作</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            {keys.map((key) => (
-              <tr key={key.id} className="hover:bg-slate-50 transition-colors">
-                <td className="px-6 py-4">
-                  <div>
-                    <p className="font-medium text-slate-800">{key.name}</p>
-                    {key.notes && (
-                      <p className="text-sm text-slate-500 mt-1 line-clamp-1">{key.notes}</p>
-                    )}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2">
-                    <code className="bg-slate-100 px-2 py-1 rounded text-sm font-mono text-slate-600">
-                      {visibleKeys.has(key.id) ? key.key_value : maskKey(key.key_value)}
-                    </code>
-                    <button
-                      onClick={() => toggleKeyVisibility(key.id)}
-                      className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
-                      title={visibleKeys.has(key.id) ? '隐藏' : '显示'}
-                    >
-                      {visibleKeys.has(key.id) ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => copyToClipboard(key.key_value, key.id)}
-                      className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
-                      title="复制"
-                    >
-                      {copiedId === key.id ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Calendar className="w-4 h-4" />
-                    <span>{formatDate(key.expiration_date)}</span>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  {key.is_active ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium bg-green-100 text-green-700">
-                      <CheckCircle2 className="w-4 h-4" />
-                      活跃
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium bg-red-100 text-red-700">
-                      <XCircle className="w-4 h-4" />
-                      过期
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      onClick={() => onEdit(key)}
-                      className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                      title="编辑"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDelete(key)}
-                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="删除"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="flex flex-col">
+      {/* 表头 */}
+      <div className="hidden md:grid grid-cols-12 gap-4 px-4 py-3 bg-[#F5F7F6] rounded-t-xl border border-[#E5E9E7] border-b-0">
+        <div className="col-span-3 text-xs font-semibold text-[#7A858C] uppercase tracking-wider">Name</div>
+        <div className="col-span-3 text-xs font-semibold text-[#7A858C] uppercase tracking-wider">API Key</div>
+        <div className="col-span-3 text-xs font-semibold text-[#7A858C] uppercase tracking-wider">Expiration</div>
+        <div className="col-span-2 text-xs font-semibold text-[#7A858C] uppercase tracking-wider">Status</div>
+        <div className="col-span-1 text-xs font-semibold text-[#7A858C] uppercase tracking-wider text-right">Actions</div>
       </div>
+
+      {/* 列表 */}
+      <div className="space-y-0 md:space-y-0">
+        {paginatedKeys.map((key, index) => (
+          <div 
+            key={key.id}
+            className={`bg-white border border-[#E5E9E7] p-4 md:p-0 md:grid md:grid-cols-12 md:gap-4 md:px-4 md:py-4 hover:bg-[#FAFBFA] transition-colors ${
+              index === 0 ? 'md:rounded-t-none rounded-t-xl' : ''
+            } ${index === paginatedKeys.length - 1 ? 'rounded-b-xl' : 'border-b-0'}`}
+          >
+            {/* 名称 - 移动端显示标题 */}
+            <div className="col-span-3 mb-2 md:mb-0">
+              <div className="md:hidden text-xs text-[#85929E] mb-1">Name</div>
+              <div className="font-semibold text-[#1A3A2B] truncate">{key.name}</div>
+              {key.notes && (
+                <div className="text-xs text-[#85929E] mt-1 truncate">{key.notes}</div>
+              )}
+            </div>
+
+            {/* API Key */}
+            <div className="col-span-3 mb-2 md:mb-0">
+              <div className="md:hidden text-xs text-[#85929E] mb-1">API Key</div>
+              <div className="flex items-center gap-2">
+                <code className="px-2 py-1 bg-[#E8F6F3] rounded text-xs font-mono text-[#5D6D7E] truncate max-w-[100px] sm:max-w-[140px]">
+                  {visibleKeys[key.id] ? key.key_value : maskKey(key.key_value)}
+                </code>
+                <button
+                  onClick={() => toggleKeyVisibility(key.id)}
+                  className="w-6 h-6 rounded flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] transition-colors"
+                  title={visibleKeys[key.id] ? 'Hide' : 'Show'}
+                >
+                  {visibleKeys[key.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                </button>
+                <button
+                  onClick={() => copyToClipboard(key.key_value, key.id)}
+                  className="w-6 h-6 rounded flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] transition-colors"
+                  title="Copy"
+                >
+                  {copiedId === key.id ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+
+            {/* 过期时间 - 单独一列，带颜色 */}
+            <div className="col-span-3 mb-2 md:mb-0">
+              <div className="md:hidden text-xs text-[#85929E] mb-1">Expiration</div>
+              <div className={`flex items-center gap-2 text-sm ${
+                key.is_active 
+                  ? 'text-green-600' 
+                  : 'text-red-600'
+              }`}>
+                <Clock className={`w-4 h-4 ${
+                  key.is_active ? 'text-green-500' : 'text-red-500'
+                }`} />
+                <span className="font-medium">{formatDate(key.expiration_date)}</span>
+              </div>
+            </div>
+
+            {/* 状态 */}
+            <div className="col-span-2 mb-2 md:mb-0">
+              <div className="md:hidden text-xs text-[#85929E] mb-1">Status</div>
+              {key.is_active ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                  Active
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                  <AlertCircle className="w-3 h-3" />
+                  Expired
+                </span>
+              )}
+            </div>
+
+            {/* 操作按钮 */}
+            <div className="col-span-1 flex items-center justify-end gap-1">
+              <button
+                onClick={() => onEdit(key)}
+                className="w-7 h-7 rounded flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] transition-colors"
+                title="Edit"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => onDelete(key)}
+                className="w-7 h-7 rounded flex items-center justify-center text-[#85929E] hover:text-red-500 hover:bg-red-50 transition-colors"
+                title="Delete"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 分页控件 */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-[#E5E9E7]">
+          <p className="text-sm text-[#85929E]">
+            {startIndex + 1}-{Math.min(startIndex + itemsPerPage, apiKeys.length)} / {apiKeys.length}
+          </p>
+          
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setCurrentPage(1)}
+              disabled={currentPage === 1}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            
+            <span className="px-2 py-1 text-sm font-medium text-[#1A3A2B]">
+              {currentPage} / {totalPages}
+            </span>
+            
+            <button
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setCurrentPage(totalPages)}
+              disabled={currentPage === totalPages}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#85929E] hover:text-[#16A085] hover:bg-[#E8F6F3] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
